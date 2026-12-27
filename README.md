@@ -37,15 +37,18 @@ mypy .
 - `tests/test_sim_ascend_gate.py`：受限模拟昇腾后端（`B=128` 严格对齐、静态 `GraphKey` 签名区分、延迟栅栏）零核心改写门禁。
 - `tests/test_abi.py` / `tests/test_cpp_abi.py` / `tests/test_cpp_shm.py` / `tests/test_cpp_conformance.py`：Python vs C++17 调度器逐 Tick `Plan v1` 二进制线格式与 `CanonicalState` 100% 差分一致性，以及加固版 `ShmBroadcast` 环回背压、立即 `unlink` 和崩溃超时保护。
 - `tests/test_gloo_shm.py`：真多进程 `W=4` / `W=8` `GlooComm` + `ShmBroadcast` + `ShmPeerTransfer` 端到端正确性与 `SIGKILL` 崩溃监督回收。
+- `tests/test_gpu_attn_update.py`：GPU `dycp_pack_for_gather` + `dycp_attention_update`（Triton + 原生 CUDA C++）单次 $P$-way 归并、散列写回、防 `0 * NaN` 投毒、C++ 主机核验证及有卡环境自动激活的 GPU 精度与 CUDA Graph 回放测试。
 
-### 3. 运行四段 CPU 调度微基准
+### 3. 运行微基准
 
 ```bash
-# 快速冒烟
+# CPU 四段调度微基准（--quick 快速冒烟，省略参数跑 batch 1..512 完整扫描）
 python benchmarks/bench_cpu_scheduler.py --quick
-
-# 完整 batch 扫描（1, 8, 32, 128, 512）
 python benchmarks/bench_cpu_scheduler.py
+
+# GPU DycpAttentionUpdate 对比微基准（vLLM 2-way 循环 vs PyTorch vs Triton vs CUDA C++）
+python benchmarks/bench_gpu_attn_update.py --cpu-dry-run   # CPU 冒烟
+python csrc/cuda/build_cuda_ext.py && python benchmarks/bench_gpu_attn_update.py  # GPU 实测
 ```
 
 ---
@@ -59,5 +62,6 @@ python benchmarks/bench_cpu_scheduler.py
 - `nano_dycp/model/`：显式传参 `TinyDeepSeekAdapter` 与独立非分页 `DenseOracle`
 - `nano_dycp/backends/protocols.py`：六大硬件抽象协议
 - `nano_dycp/backends/cpu/`：CPU 参考与多进程后端（含 `SimAscendRestrictiveBackend`）
+- `nano_dycp/backends/cuda/`：NVIDIA GPU 后端（Triton + 原生 CUDA C++ 双版本 `DycpAttentionUpdate`，见 [backends/cuda/README.md](nano_dycp/backends/cuda/README.md)）
 - `nano_dycp/backends/ascend/`：昇腾 910B/A2/A3 生产后端接入指南与准入门禁
-- `csrc/`：纯 C++17 GIL-Free 调度内核、BLAKE2b-64 / Plan v1 编解码与加固版 `ShmBroadcast`
+- `csrc/`：纯 C++17 GIL-Free 调度内核、BLAKE2b-64 / Plan v1 编解码、加固版 `ShmBroadcast` 及 `csrc/cuda/` 原生 CUDA 核函数

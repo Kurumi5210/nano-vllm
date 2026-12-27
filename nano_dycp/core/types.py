@@ -145,6 +145,7 @@ class AttentionCapabilities:
     length_mode: Literal["HOST_EXACT", "DEVICE_EXACT", "HOST_UPPER_BOUND_WITH_DEVICE_MASK"]
     supported_block_sizes: tuple[int, ...]
     supports_graphs: bool = False
+    gather_layout: Literal["packed_fp32", "split"] | None = None
 
 
 class MigrationChannel(StrEnum):
@@ -278,6 +279,8 @@ class PreparedStep:
     is_padding: Tensor
     host_lengths: tuple[int, ...] | None = None
     device_mask: Tensor | None = None
+    # Optional device tensors in per_group_merge_indices order, shared by all layers.
+    merge_rows: tuple[Tensor, ...] = ()
 
     @property
     def actual_seq_lengths_kv(self) -> list[int]:

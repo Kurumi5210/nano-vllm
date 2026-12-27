@@ -1,4 +1,5 @@
 #include "abi_bindings.hpp"
+#include "cuda_ref_bindings.hpp"
 #include "page_bindings.hpp"
 #include "scheduler_core.hpp"
 #include "shm_bindings.hpp"
@@ -326,6 +327,7 @@ void bind_scheduler(py::module_ &m) {
 PYBIND11_MODULE(_C, m) {
     m.doc() = "Standalone CPU scheduler, Plan v1 codec and shared-memory broadcast";
     dycp::bind_abi(m);
+    dycp::attention::bind_reference(m);
     dycp::bind_pages(m);
     dycp::bind_shm(m);
     dycp::bind_scheduler(m);

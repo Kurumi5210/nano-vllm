@@ -3,6 +3,8 @@
 from collections.abc import Sequence
 from typing import Literal, TypeAlias
 
+from torch import Tensor
+
 from nano_dycp.backends.protocols import EventHandle, KVPoolBackend, PeerTransferBackend
 from nano_dycp.core.collective import BuddyGroupRegistry
 from nano_dycp.core.types import (
@@ -24,6 +26,20 @@ def chain_block_hash(
     previous_hash: int, token_ids: Sequence[int], block_size: int
 ) -> int: ...
 def roundtrip_plan(data: bytes) -> bytes: ...
+def dycp_pack_for_gather_ref(
+    local_out: Tensor,
+    local_lse: Tensor,
+    merge_indices: Tensor,
+    local_kv_lens: Tensor | None = ...,
+    packed: bool = ...,
+) -> Tensor | tuple[Tensor, Tensor]: ...
+def dycp_attention_update_ref(
+    gathered_out: Tensor,
+    gathered_lse: Tensor,
+    merge_indices: Tensor,
+    output: Tensor,
+    output_lse: Tensor | None = ...,
+) -> Tensor: ...
 
 class ShmTimeout(TimeoutError): ...
 

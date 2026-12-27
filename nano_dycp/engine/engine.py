@@ -2,6 +2,7 @@
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable
+from dataclasses import replace
 from typing import TYPE_CHECKING, Literal, Protocol, TypeVar
 
 from nano_dycp.backends.cpu.attention import CpuMlaAttentionBackend, LengthMode
@@ -356,6 +357,21 @@ class DomainEngine(DomainDriver):
         pending_io = self.scheduler.io.pending
         plan = self.scheduler.advance(overlap=self.prev_step_state or EventBatch())
         self._check_capacity(plan, pending_io)
+        # Both schedulers describe an attention gather as one [T_g,H,D+1]
+        # payload. Bind it to the worker's wire layout before launching ranks.
+        layout = self.workers[0].attention.capabilities().gather_layout
+        if layout is not None:
+            ops = []
+            for op in plan.schedule.ops:
+                if op.op_kind != "all_gather_into":
+                    ops.append(op)
+                elif layout == "packed_fp32":
+                    ops.append(replace(op, dtype="float32"))
+                else:
+                    t, h, width = op.shape
+                    ops.append(replace(op, shape=(t, h, width - 1)))
+                    ops.append(replace(op, shape=(t, h), dtype="float32", ordinal=1))
+            plan = replace(plan, schedule=CollectiveSchedule(tuple(ops)))
         self.last_events = self.run_tick(plan)
         if not self.zos_enabled:
             self.scheduler.retire(self.last_events)

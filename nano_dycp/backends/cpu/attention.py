@@ -210,11 +210,11 @@ class CpuMlaAttentionBackend:
         size = self.spec.block_size
         # Empty shards are already clean before the adapter's projection.
         latent = torch.zeros_like(q_nope)
-        lse = torch.full(q_nope.shape[:2], -torch.inf, dtype=torch.float32)
+        lse = q_nope.new_full(q_nope.shape[:2], -torch.inf, dtype=torch.float32)
         for i, length in enumerate(prepared.actual_seq_lengths_kv):
             if length == 0:
                 continue
-            offsets = torch.arange(length)
+            offsets = torch.arange(length, device=prepared.block_tables.device)
             if prepared.device_mask is not None:
                 # Filter before the gather so even NaNs left in rejected
                 # slots cannot contaminate a zero-weight value reduction.
