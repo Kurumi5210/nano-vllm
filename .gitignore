@@ -1,0 +1,20 @@
+# Python caches & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Compiled C++ extensions & build artifacts
+nano_dycp/_C*.so
+csrc/.build-*/
+*.so
+*.o
+build/
+dist/
+*.egg-info/
+
+# Local temporary scratch dirs
+.tmp/
+.tmp_*/
